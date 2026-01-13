@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>XIAO ESP32C3 WEB SERVER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html {
+    font-family: Arial, Helvetica, sans-serif;
+    text-align: center;
+  }
+  /* 1. バックグランドをピンク色にします */
+  body {
+    background-color: pink;
+    margin: 0px auto;
+    max-width: 600px;
+  }
+  h1 {
+    color: #0F3376;
+    padding: 2vh;
+  }
+  .switch-container {
+    /* スイッチを横に並べるための設定 */
+    display: flex;
+    justify-content: space-around; /* ボタンの配置を調整 */
+    gap: 30px; /* スイッチ間のスペース */
+    padding: 20px;
+    align-items: center;
+  }
+  .button-wrapper p {
+    margin-bottom: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #0F3376;
+  }
+  /* トグルスイッチのスタイル */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 90px;  /* 大きさを変更 */
+    height: 44px; /* 大きさを変更 */
+  }
+  /* 元のチェックボックスは非表示にする */
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  /* スイッチの背景部分のスタイル */
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    /* 3. OFF時背景色をグレーで */
+    background-color: grey;
+    -webkit-transition: .4s;
+    transition: .4s;
+    border-radius: 5px; /* 四角い形に変更 */
+  }
+  /* スイッチ内のテキストスタイル */
+  .slider:after{
+    content: 'オフ';
+    color: white;
+    display: block;
+    position: absolute;
+    transform: translate(-50%,-50%);
+    top: 50%;
+    left: 50%; /* 中央に配置 */
+    font-size: 18px; /* 文字を大きく */
+    font-family: Verdana, sans-serif;
+  }
+
+  /* 3. ON時緑にします */
+  input:checked + .slider {
+    background-color: #4CAF50;
+  }
+  /* ON時のテキスト */
+  input:checked + .slider:after {
+    content: 'オン';
+  }
+  /* ボタンを押したときのエフェクト */
+  .switch input:active + .slider {
+    box-shadow: inset 0px 2px 5px rgba(0, 0, 0, 0.3);
+  }
+  /* 温度表示のスタイル */
+  .temperature-container {
+    margin-top: 40px;
+    padding: 20px;
+    background-color: rgba(255, 255, 255, 0.6); /* 少し透明な白背景 */
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+  .temperature-container h2 {
+    color: #0F3376;
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 22px;
+  }
+  .temperature-value {
+    font-size: 3em; /* 数字を大きく */
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  .units {
+    font-size: 1.5em;
+  }
+  /* フッターのスタイル */
+  footer {
+    position: fixed; /* 画面の右下に固定 */
+    right: 15px;
+    bottom: 10px;
+    font-size: 14px;
+    color: #333;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+  <!-- 2. タイトルをXIAO ESP32C3 WEB SERVERにして -->
+  <h1>XIAO ESP32C3 WEB SERVER</h1>
+
+  <!-- 3. INPUT スイッチを２つ横に並べて配置 -->
+  <div class="switch-container">
+    <div class="button-wrapper">
+      <p>スイッチ 1</p>
+      <label class="switch"><input type="checkbox" id="switch1"><span class="slider"></span></label>
+    </div>
+    <div class="button-wrapper">
+      <p>スイッチ 2</p>
+      <label class="switch"><input type="checkbox" id="switch2"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <!-- 温度表示セクション -->
+  <div class="temperature-container">
+    <h2>温度</h2>
+    <p><span class="temperature-value" id="tempValue">--.-</span><span class="units">&deg;C</span></p>
+  </div>
+
+  <footer>BY 笹木</footer>
+
+<script>
+  // スイッチと温度表示のエレメントを取得
+  const switch1 = document.getElementById('switch1');
+  const switch2 = document.getElementById('switch2');
+  const tempValueElement = document.getElementById('tempValue');
+
+  // スイッチの状態が変更されたときにサーバーに通知する
+  function sendSwitchState(switchNum, state) {
+    console.log(`Sending Switch ${switchNum} state: ${state}`);
+    // fetch APIを使ってGETリクエストを送信
+    fetch(`/update?switch=${switchNum}&state=${state}`)
+      .then(response => {
+        if (!response.ok) {
+          console.error('Server response was not OK');
+        }
+      })
+      .catch(error => console.error('Fetch Error:', error));
+  }
+
+  // サーバーから温度を取得して表示を更新する
+  function getTemperature() {
+    fetch('/temperature')
+      .then(response => response.text())
+      .then(temp => {
+        console.log(`Received temperature: ${temp}`);
+        tempValueElement.innerText = temp;
+      })
+      .catch(error => console.error('Fetch Error:', error));
+  }
+
+  // 各スイッチにイベントリスナーを追加
+  switch1.addEventListener('change', (event) => sendSwitchState(1, event.target.checked ? 1 : 0));
+  switch2.addEventListener('change', (event) => sendSwitchState(2, event.target.checked ? 1 : 0));
+
+  // ページ読み込み時と、10秒ごとに温度を更新
+  window.addEventListener('load', getTemperature);
+  setInterval(getTemperature, 10000);
+</script>
+</body>
+</html>
